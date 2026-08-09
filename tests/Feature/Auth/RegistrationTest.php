@@ -2,26 +2,38 @@
 
 namespace Tests\Feature\Auth;
 
-use Livewire\Volt\Volt;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
-
-    $response
-        ->assertOk()
-        ->assertSeeVolt('pages.auth.register');
+test('the register route does not exist', function () {
+    expect(Route::has('register'))->toBeFalse();
 });
 
-test('new users can register', function () {
-    $component = Volt::test('pages.auth.register')
-        ->set('name', 'Test User')
-        ->set('email', 'test@example.com')
-        ->set('password', 'password')
-        ->set('password_confirmation', 'password');
+test('the register url is not reachable', function () {
+    $this->get('/register')->assertNotFound();
+});
 
-    $component->call('register');
+test('the register url does not accept registration attempts', function () {
+    $this->post('/register', [
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertNotFound();
 
-    $component->assertRedirect(route('dashboard', absolute: false));
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
+});
 
-    $this->assertAuthenticated();
+test('the welcome page does not display a register link', function () {
+    $this->get('/')->assertDontSee('Register');
+});
+
+test('a newly created user has no role and no permissions until explicitly assigned', function () {
+    $user = User::factory()->create();
+
+    expect($user->role)->toBeNull()
+        ->and($user->hasRole(Role::ADMINISTRATEUR))->toBeFalse()
+        ->and($user->can('viewAny', User::class))->toBeFalse();
 });

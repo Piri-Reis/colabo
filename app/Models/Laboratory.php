@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\LaboratoryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['name', 'code', 'address', 'postal_code', 'city', 'phone', 'email', 'timezone', 'active'])]
+class Laboratory extends Model
+{
+    /** @use HasFactory<LaboratoryFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'active' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return HasMany<LaboratoryOpeningHour, $this>
+     */
+    public function openingHours(): HasMany
+    {
+        return $this->hasMany(LaboratoryOpeningHour::class);
+    }
+
+    /**
+     * @return HasMany<LaboratoryClosure, $this>
+     */
+    public function closures(): HasMany
+    {
+        return $this->hasMany(LaboratoryClosure::class);
+    }
+
+    /**
+     * @return HasMany<LaboratoryHolidayException, $this>
+     */
+    public function holidayExceptions(): HasMany
+    {
+        return $this->hasMany(LaboratoryHolidayException::class);
+    }
+}

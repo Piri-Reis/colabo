@@ -33,6 +33,18 @@ new class extends Component
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </x-nav-link>
+
+                    @can('viewAny', \App\Models\Laboratory::class)
+                        <x-nav-link :href="route('laboratories.index')" :active="request()->routeIs('laboratories.*')" wire:navigate>
+                            {{ __('Laboratoires') }}
+                        </x-nav-link>
+                    @endcan
+
+                    @can('viewAny', \App\Models\Holiday::class)
+                        <x-nav-link :href="route('holidays.index')" :active="request()->routeIs('holidays.*')" wire:navigate>
+                            {{ __('Paramètres') }}
+                        </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -84,6 +96,18 @@ new class extends Component
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
+            @can('viewAny', \App\Models\Laboratory::class)
+                <x-responsive-nav-link :href="route('laboratories.index')" :active="request()->routeIs('laboratories.*')" wire:navigate>
+                    {{ __('Laboratoires') }}
+                </x-responsive-nav-link>
+            @endcan
+
+            @can('viewAny', \App\Models\Holiday::class)
+                <x-responsive-nav-link :href="route('holidays.index')" :active="request()->routeIs('holidays.*')" wire:navigate>
+                    {{ __('Paramètres') }}
+                </x-responsive-nav-link>
+            @endcan
         </div>
 
         <!-- Responsive Settings Options -->
