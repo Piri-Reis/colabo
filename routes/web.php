@@ -1,9 +1,13 @@
 <?php
 
+use App\Livewire\Employees\Form as EmployeeForm;
+use App\Livewire\Employees\Index as EmployeesIndex;
+use App\Livewire\Employees\Show as EmployeeShow;
 use App\Livewire\Holidays\Index as HolidaysIndex;
 use App\Livewire\Laboratories\Form as LaboratoryForm;
 use App\Livewire\Laboratories\Index as LaboratoriesIndex;
 use App\Livewire\Laboratories\Show as LaboratoryShow;
+use App\Livewire\Profiles\Index as ProfilesIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome');
@@ -23,6 +27,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('laboratories/{laboratory}', LaboratoryShow::class)->name('laboratories.show');
 
     Route::get('holidays', HolidaysIndex::class)->name('holidays.index');
+
+    Route::get('profiles', ProfilesIndex::class)->name('profiles.index');
+
+    Route::get('employees', EmployeesIndex::class)->name('employees.index');
+    Route::get('employees/create', EmployeeForm::class)->name('employees.create');
+    Route::get('employees/{employee}/edit', EmployeeForm::class)->name('employees.edit');
+    Route::get('employees/{employee}', EmployeeShow::class)->name('employees.show');
 });
 
 require __DIR__.'/auth.php';

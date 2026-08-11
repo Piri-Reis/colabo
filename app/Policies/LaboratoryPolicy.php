@@ -14,7 +14,12 @@ class LaboratoryPolicy
 
     public function view(User $user, Laboratory $laboratory): bool
     {
-        return $user->isAdministrateur();
+        if ($user->isAdministrateur()) {
+            return true;
+        }
+
+        return $user->isResponsableLaboratoire()
+            && $user->employee?->laboratory_id === $laboratory->id;
     }
 
     public function create(User $user): bool

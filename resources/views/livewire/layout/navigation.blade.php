@@ -40,6 +40,18 @@ new class extends Component
                         </x-nav-link>
                     @endcan
 
+                    @can('viewAny', \App\Models\Employee::class)
+                        <x-nav-link :href="route('employees.index')" :active="request()->routeIs('employees.*')" wire:navigate>
+                            {{ __('Employés') }}
+                        </x-nav-link>
+                    @endcan
+
+                    @can('viewAny', \App\Models\Profile::class)
+                        <x-nav-link :href="route('profiles.index')" :active="request()->routeIs('profiles.*')" wire:navigate>
+                            {{ __('Profils') }}
+                        </x-nav-link>
+                    @endcan
+
                     @can('viewAny', \App\Models\Holiday::class)
                         <x-nav-link :href="route('holidays.index')" :active="request()->routeIs('holidays.*')" wire:navigate>
                             {{ __('Paramètres') }}
@@ -100,6 +112,18 @@ new class extends Component
             @can('viewAny', \App\Models\Laboratory::class)
                 <x-responsive-nav-link :href="route('laboratories.index')" :active="request()->routeIs('laboratories.*')" wire:navigate>
                     {{ __('Laboratoires') }}
+                </x-responsive-nav-link>
+            @endcan
+
+            @can('viewAny', \App\Models\Employee::class)
+                <x-responsive-nav-link :href="route('employees.index')" :active="request()->routeIs('employees.*')" wire:navigate>
+                    {{ __('Employés') }}
+                </x-responsive-nav-link>
+            @endcan
+
+            @can('viewAny', \App\Models\Profile::class)
+                <x-responsive-nav-link :href="route('profiles.index')" :active="request()->routeIs('profiles.*')" wire:navigate>
+                    {{ __('Profils') }}
                 </x-responsive-nav-link>
             @endcan
 
