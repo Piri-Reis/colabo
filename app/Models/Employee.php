@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * user_id est volontairement absent de la liste fillable : la liaison à un
@@ -83,6 +85,25 @@ class Employee extends Model
     public function profile(): BelongsTo
     {
         return $this->belongsTo(Profile::class);
+    }
+
+    /**
+     * @return BelongsToMany<Skill, $this>
+     */
+    public function skills(): BelongsToMany
+    {
+        return $this->belongsToMany(Skill::class)
+            ->using(EmployeeSkill::class)
+            ->withPivot(['level', 'valid_from', 'valid_until'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<EmployeeAvailability, $this>
+     */
+    public function availabilities(): HasMany
+    {
+        return $this->hasMany(EmployeeAvailability::class);
     }
 
     public function fullName(): string

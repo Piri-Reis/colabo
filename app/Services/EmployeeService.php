@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Employee;
+use App\Models\EmployeeAvailability;
 use App\Models\Role;
+use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -106,6 +108,49 @@ class EmployeeService
         $employee->save();
 
         return $employee;
+    }
+
+    /**
+     * Attribue (ou met à jour, une seule ligne par paire employé/compétence)
+     * une compétence à un employé.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function assignSkill(Employee $employee, Skill $skill, array $data, User $actor): void
+    {
+        $this->assertCanManage($employee, $actor);
+
+        $employee->skills()->syncWithoutDetaching([
+            $skill->id => [
+                'level' => $data['level'] ?? null,
+                'valid_from' => $data['valid_from'] ?? null,
+                'valid_until' => $data['valid_until'] ?? null,
+            ],
+        ]);
+    }
+
+    public function removeSkill(Employee $employee, Skill $skill, User $actor): void
+    {
+        $this->assertCanManage($employee, $actor);
+
+        $employee->skills()->detach($skill->id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function addAvailability(Employee $employee, array $data, User $actor): EmployeeAvailability
+    {
+        $this->assertCanManage($employee, $actor);
+
+        return $employee->availabilities()->create($data);
+    }
+
+    public function removeAvailability(Employee $employee, EmployeeAvailability $availability, User $actor): void
+    {
+        $this->assertCanManage($employee, $actor);
+
+        $availability->delete();
     }
 
     /**

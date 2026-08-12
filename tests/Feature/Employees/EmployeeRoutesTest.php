@@ -1,9 +1,11 @@
 <?php
 
 use App\Models\Employee;
+use App\Models\EmployeeAvailability;
 use App\Models\Laboratory;
 use App\Models\Profile;
 use App\Models\Role;
+use App\Models\Skill;
 use App\Models\User;
 
 function routesEmpAdmin(): User
@@ -62,6 +64,27 @@ it('renders the profiles index page', function () {
     $this->actingAs(routesEmpAdmin())
         ->get(route('profiles.index'))
         ->assertOk();
+});
+
+it('renders the skills index page', function () {
+    Skill::factory()->create();
+
+    $this->actingAs(routesEmpAdmin())
+        ->get(route('skills.index'))
+        ->assertOk();
+});
+
+it('renders the employee show page with its skills and availabilities sections', function () {
+    $employee = Employee::factory()->create();
+    $skill = Skill::factory()->create();
+    $employee->skills()->attach($skill->id, ['level' => 2]);
+    EmployeeAvailability::factory()->create(['employee_id' => $employee->id, 'reason' => 'Formation continue']);
+
+    $this->actingAs(routesEmpAdmin())
+        ->get(route('employees.show', $employee))
+        ->assertOk()
+        ->assertSee($skill->name)
+        ->assertSee('Formation continue');
 });
 
 it('redirects guests to the login page for every employee and profile route', function () {

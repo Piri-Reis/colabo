@@ -1,9 +1,11 @@
 <?php
 
 use App\Models\Employee;
+use App\Models\EmployeeAvailability;
 use App\Models\Laboratory;
 use App\Models\Profile;
 use App\Models\Role;
+use App\Models\Skill;
 use App\Models\User;
 use App\Services\EmployeeService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -248,4 +250,121 @@ test('a responsable_laboratoire cannot unlink a user account', function () {
         ->toThrow(AuthorizationException::class);
 
     expect($employee->fresh()->user_id)->toBe($user->id);
+});
+
+// --- assignSkill() / removeSkill() ---
+
+test('a responsable_laboratoire can assign a skill to an employee of their own laboratory', function () {
+    $lab = Laboratory::factory()->create();
+    $responsable = serviceResponsableFor($lab);
+    $employee = Employee::factory()->create(['laboratory_id' => $lab->id]);
+    $skill = Skill::factory()->create();
+
+    $this->service->assignSkill($employee, $skill, ['level' => 2, 'valid_from' => null, 'valid_until' => null], $responsable);
+
+    expect($employee->skills()->where('skill_id', $skill->id)->first()->pivot->level)->toBe(2);
+});
+
+test('assignSkill is idempotent for an already attached skill (single row per pair)', function () {
+    $admin = serviceAdmin();
+    $employee = Employee::factory()->create();
+    $skill = Skill::factory()->create();
+
+    $this->service->assignSkill($employee, $skill, ['level' => 1], $admin);
+    $this->service->assignSkill($employee, $skill, ['level' => 5], $admin);
+
+    expect($employee->skills()->count())->toBe(1)
+        ->and($employee->skills()->first()->pivot->level)->toBe(5);
+});
+
+test('rule 9 (extended) — a responsable_laboratoire cannot assign a skill to an employee of another laboratory, even via a direct service call', function () {
+    $ownLab = Laboratory::factory()->create();
+    $otherLab = Laboratory::factory()->create();
+    $responsable = serviceResponsableFor($ownLab);
+    $employeeInOtherLab = Employee::factory()->create(['laboratory_id' => $otherLab->id]);
+    $skill = Skill::factory()->create();
+
+    expect(fn () => $this->service->assignSkill($employeeInOtherLab, $skill, ['level' => 1], $responsable))
+        ->toThrow(AuthorizationException::class);
+
+    expect($employeeInOtherLab->skills()->count())->toBe(0);
+});
+
+test('an administrateur can remove a skill from an employee', function () {
+    $admin = serviceAdmin();
+    $employee = Employee::factory()->create();
+    $skill = Skill::factory()->create();
+    $employee->skills()->attach($skill->id);
+
+    $this->service->removeSkill($employee, $skill, $admin);
+
+    expect($employee->skills()->count())->toBe(0);
+});
+
+test('rule 9 (extended) — a responsable_laboratoire cannot remove a skill from an employee of another laboratory', function () {
+    $ownLab = Laboratory::factory()->create();
+    $otherLab = Laboratory::factory()->create();
+    $responsable = serviceResponsableFor($ownLab);
+    $employeeInOtherLab = Employee::factory()->create(['laboratory_id' => $otherLab->id]);
+    $skill = Skill::factory()->create();
+    $employeeInOtherLab->skills()->attach($skill->id);
+
+    expect(fn () => $this->service->removeSkill($employeeInOtherLab, $skill, $responsable))
+        ->toThrow(AuthorizationException::class);
+
+    expect($employeeInOtherLab->skills()->count())->toBe(1);
+});
+
+// --- addAvailability() / removeAvailability() ---
+
+test('a responsable_laboratoire can add an availability entry for an employee of their own laboratory', function () {
+    $lab = Laboratory::factory()->create();
+    $responsable = serviceResponsableFor($lab);
+    $employee = Employee::factory()->create(['laboratory_id' => $lab->id]);
+
+    $availability = $this->service->addAvailability($employee, [
+        'date' => '2026-09-01',
+        'available' => false,
+        'reason' => 'Formation',
+    ], $responsable);
+
+    expect($availability->employee_id)->toBe($employee->id)
+        ->and($availability->available)->toBeFalse();
+});
+
+test('rule 9 (extended) — a responsable_laboratoire cannot add an availability entry for an employee of another laboratory, even via a direct service call', function () {
+    $ownLab = Laboratory::factory()->create();
+    $otherLab = Laboratory::factory()->create();
+    $responsable = serviceResponsableFor($ownLab);
+    $employeeInOtherLab = Employee::factory()->create(['laboratory_id' => $otherLab->id]);
+
+    expect(fn () => $this->service->addAvailability($employeeInOtherLab, [
+        'date' => '2026-09-01',
+        'available' => false,
+    ], $responsable))->toThrow(AuthorizationException::class);
+
+    expect($employeeInOtherLab->availabilities()->count())->toBe(0);
+});
+
+test('an administrateur can remove an availability entry', function () {
+    $admin = serviceAdmin();
+    $employee = Employee::factory()->create();
+    $availability = EmployeeAvailability::factory()->create(['employee_id' => $employee->id]);
+
+    $this->service->removeAvailability($employee, $availability, $admin);
+
+    expect($employee->availabilities()->count())->toBe(0);
+});
+
+test('rule 9 (extended) — a responsable_laboratoire cannot remove an availability entry of an employee from another laboratory', function () {
+    $ownLab = Laboratory::factory()->create();
+    $otherLab = Laboratory::factory()->create();
+    $responsable = serviceResponsableFor($ownLab);
+    $employeeInOtherLab = Employee::factory()->create(['laboratory_id' => $otherLab->id]);
+    $availability = EmployeeAvailability::factory()->create(['employee_id' => $employeeInOtherLab->id]);
+
+    expect(fn () => $this->service->removeAvailability($employeeInOtherLab, $availability, $responsable))
+        ->toThrow(AuthorizationException::class);
+
+    expect($employeeInOtherLab->availabilities()->count())->toBe(1);
 });
