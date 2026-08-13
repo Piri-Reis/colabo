@@ -8,6 +8,9 @@ use App\Livewire\Holidays\Index as HolidaysIndex;
 use App\Livewire\Laboratories\Form as LaboratoryForm;
 use App\Livewire\Laboratories\Index as LaboratoriesIndex;
 use App\Livewire\Laboratories\Show as LaboratoryShow;
+use App\Livewire\Positions\Form as PositionForm;
+use App\Livewire\Positions\Index as PositionsIndex;
+use App\Livewire\Positions\Show as PositionShow;
 use App\Livewire\Profiles\Index as ProfilesIndex;
 use App\Livewire\Skills\Index as SkillsIndex;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +38,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('skills', SkillsIndex::class)->name('skills.index');
 
     Route::get('absences', AbsencesIndex::class)->name('absences.index');
+
+    Route::get('positions', PositionsIndex::class)->name('positions.index');
+    Route::get('positions/create', PositionForm::class)->name('positions.create');
+    Route::get('positions/{position}/edit', PositionForm::class)->name('positions.edit');
+    Route::get('positions/{position}', PositionShow::class)->name('positions.show');
 
     Route::get('employees', EmployeesIndex::class)->name('employees.index');
     Route::get('employees/create', EmployeeForm::class)->name('employees.create');

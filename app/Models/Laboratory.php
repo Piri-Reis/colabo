@@ -47,4 +47,12 @@ class Laboratory extends Model
     {
         return $this->hasMany(LaboratoryHolidayException::class);
     }
+
+    /**
+     * @return HasMany<Position, $this>
+     */
+    public function positions(): HasMany
+    {
+        return $this->hasMany(Position::class);
+    }
 }

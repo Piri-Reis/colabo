@@ -34,4 +34,14 @@ class Skill extends Model
             ->withPivot(['level', 'valid_from', 'valid_until'])
             ->withTimestamps();
     }
+
+    /**
+     * @return BelongsToMany<Position, $this>
+     */
+    public function positions(): BelongsToMany
+    {
+        return $this->belongsToMany(Position::class)
+            ->using(PositionSkill::class)
+            ->withPivot(['required_level']);
+    }
 }
