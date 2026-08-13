@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Absences\Index as AbsencesIndex;
 use App\Livewire\Employees\Form as EmployeeForm;
 use App\Livewire\Employees\Index as EmployeesIndex;
 use App\Livewire\Employees\Show as EmployeeShow;
@@ -32,6 +33,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('profiles', ProfilesIndex::class)->name('profiles.index');
 
     Route::get('skills', SkillsIndex::class)->name('skills.index');
+
+    Route::get('absences', AbsencesIndex::class)->name('absences.index');
 
     Route::get('employees', EmployeesIndex::class)->name('employees.index');
     Route::get('employees/create', EmployeeForm::class)->name('employees.create');

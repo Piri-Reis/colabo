@@ -58,6 +58,12 @@ new class extends Component
                         </x-nav-link>
                     @endcan
 
+                    @can('viewAny', \App\Models\Absence::class)
+                        <x-nav-link :href="route('absences.index')" :active="request()->routeIs('absences.*')" wire:navigate>
+                            {{ __('Congés') }}
+                        </x-nav-link>
+                    @endcan
+
                     @can('viewAny', \App\Models\Holiday::class)
                         <x-nav-link :href="route('holidays.index')" :active="request()->routeIs('holidays.*')" wire:navigate>
                             {{ __('Paramètres') }}
@@ -136,6 +142,12 @@ new class extends Component
             @can('viewAny', \App\Models\Skill::class)
                 <x-responsive-nav-link :href="route('skills.index')" :active="request()->routeIs('skills.*')" wire:navigate>
                     {{ __('Compétences') }}
+                </x-responsive-nav-link>
+            @endcan
+
+            @can('viewAny', \App\Models\Absence::class)
+                <x-responsive-nav-link :href="route('absences.index')" :active="request()->routeIs('absences.*')" wire:navigate>
+                    {{ __('Congés') }}
                 </x-responsive-nav-link>
             @endcan
 

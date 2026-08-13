@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Absence;
 use App\Models\Employee;
 use App\Models\EmployeeAvailability;
 use App\Models\Laboratory;
@@ -87,6 +88,24 @@ it('renders the employee show page with its skills and availabilities sections',
         ->assertSee('Formation continue');
 });
 
+it('renders the absences index page', function () {
+    Absence::factory()->create();
+
+    $this->actingAs(routesEmpAdmin())
+        ->get(route('absences.index'))
+        ->assertOk();
+});
+
+it('renders the employee show page with its absences section', function () {
+    $employee = Employee::factory()->create();
+    Absence::factory()->create(['employee_id' => $employee->id, 'comment' => 'Congé annuel']);
+
+    $this->actingAs(routesEmpAdmin())
+        ->get(route('employees.show', $employee))
+        ->assertOk()
+        ->assertSee('Congé annuel');
+});
+
 it('redirects guests to the login page for every employee and profile route', function () {
     $employee = Employee::factory()->create();
 
@@ -94,6 +113,7 @@ it('redirects guests to the login page for every employee and profile route', fu
     $this->get(route('employees.create'))->assertRedirect(route('login'));
     $this->get(route('employees.show', $employee))->assertRedirect(route('login'));
     $this->get(route('profiles.index'))->assertRedirect(route('login'));
+    $this->get(route('absences.index'))->assertRedirect(route('login'));
 });
 
 it('rule 9 — a responsable_laboratoire gets a 403 when directly opening the URL of an employee from another laboratory', function () {

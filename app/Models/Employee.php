@@ -106,6 +106,14 @@ class Employee extends Model
         return $this->hasMany(EmployeeAvailability::class);
     }
 
+    /**
+     * @return HasMany<Absence, $this>
+     */
+    public function absences(): HasMany
+    {
+        return $this->hasMany(Absence::class);
+    }
+
     public function fullName(): string
     {
         return trim("{$this->first_name} {$this->last_name}");
