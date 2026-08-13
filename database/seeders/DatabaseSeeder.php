@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             HolidaySeeder::class,
             LaboratorySeeder::class,
             ProfileSeeder::class,
+            EmployeeSeeder::class,
         ]);
 
         // User::factory(10)->create();
