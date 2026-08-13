@@ -11,7 +11,7 @@ use App\Livewire\Profiles\Index as ProfilesIndex;
 use App\Livewire\Skills\Index as SkillsIndex;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome');
+Route::redirect('/', '/login');
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
