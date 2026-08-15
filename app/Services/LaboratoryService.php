@@ -89,12 +89,26 @@ class LaboratoryService
      */
     public function isOpenOn(Laboratory $laboratory, Carbon $date): bool
     {
+        return $this->closureReasonOn($laboratory, $date) === null;
+    }
+
+    /**
+     * Identique à isOpenOn(), mais renvoie le motif de fermeture plutôt qu'un
+     * simple booléen : `null` si ouvert, `'jour_ferie'` si fermé spécifiquement
+     * du fait d'un jour férié sans exception d'ouverture, `'laboratoire_ferme'`
+     * pour toute autre fermeture (laboratoire inactif, fermeture exceptionnelle,
+     * jour de la semaine non ouvert). Utilisé par le moteur de planning
+     * (App\Services\Planning) pour distinguer les règles bloquantes 1 et 2 de
+     * RULES.md §2, qui doivent rester deux contraintes indépendantes.
+     */
+    public function closureReasonOn(Laboratory $laboratory, Carbon $date): ?string
+    {
         if (! $laboratory->active) {
-            return false;
+            return 'laboratoire_ferme';
         }
 
         if ($this->hasClosureOn($laboratory, $date)) {
-            return false;
+            return 'laboratoire_ferme';
         }
 
         $holiday = $this->holidayOn($date);
@@ -102,10 +116,10 @@ class LaboratoryService
         if ($holiday !== null) {
             // Un jour férié est fermé par défaut : seule une exception explicite l'ouvre.
             // Ne jamais déduire l'ouverture à partir des horaires hebdomadaires ce jour-là.
-            return $this->hasHolidayException($laboratory, $holiday);
+            return $this->hasHolidayException($laboratory, $holiday) ? null : 'jour_ferie';
         }
 
-        return $this->hasWeeklyOpeningOn($laboratory, $date);
+        return $this->hasWeeklyOpeningOn($laboratory, $date) ? null : 'laboratoire_ferme';
     }
 
     protected function hasClosureOn(Laboratory $laboratory, Carbon $date): bool

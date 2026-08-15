@@ -59,4 +59,12 @@ class Position extends Model
     {
         return $this->hasMany(PositionSchedule::class);
     }
+
+    /**
+     * @return HasMany<RotationAssignment, $this>
+     */
+    public function rotationAssignments(): HasMany
+    {
+        return $this->hasMany(RotationAssignment::class);
+    }
 }

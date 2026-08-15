@@ -55,4 +55,12 @@ class Laboratory extends Model
     {
         return $this->hasMany(Position::class);
     }
+
+    /**
+     * @return HasMany<Rotation, $this>
+     */
+    public function rotations(): HasMany
+    {
+        return $this->hasMany(Rotation::class);
+    }
 }

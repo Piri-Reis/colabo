@@ -6,6 +6,8 @@ use App\Models\EmployeeAvailability;
 use App\Models\Laboratory;
 use App\Models\Profile;
 use App\Models\Role;
+use App\Models\Rotation;
+use App\Models\RotationAssignment;
 use App\Models\Skill;
 use App\Models\User;
 
@@ -106,6 +108,31 @@ it('renders the employee show page with its absences section', function () {
         ->assertSee('Congé annuel');
 });
 
+it('renders the rotations index page', function () {
+    Rotation::factory()->create();
+
+    $this->actingAs(routesEmpAdmin())
+        ->get(route('rotations.index'))
+        ->assertOk();
+});
+
+it('renders the employee show page with its rotation section', function () {
+    $employee = Employee::factory()->create();
+    $rotation = Rotation::factory()->create(['laboratory_id' => $employee->laboratory_id]);
+    $week = $rotation->weeks()->create(['week_number' => 1]);
+    RotationAssignment::factory()->create([
+        'rotation_week_id' => $week->id,
+        'employee_id' => $employee->id,
+        'day_of_week' => 1,
+        'is_rest_day' => true,
+    ]);
+
+    $this->actingAs(routesEmpAdmin())
+        ->get(route('employees.show', $employee))
+        ->assertOk()
+        ->assertSee($rotation->name);
+});
+
 it('redirects guests to the login page for every employee and profile route', function () {
     $employee = Employee::factory()->create();
 
@@ -114,6 +141,7 @@ it('redirects guests to the login page for every employee and profile route', fu
     $this->get(route('employees.show', $employee))->assertRedirect(route('login'));
     $this->get(route('profiles.index'))->assertRedirect(route('login'));
     $this->get(route('absences.index'))->assertRedirect(route('login'));
+    $this->get(route('rotations.index'))->assertRedirect(route('login'));
 });
 
 it('rule 9 — a responsable_laboratoire gets a 403 when directly opening the URL of an employee from another laboratory', function () {

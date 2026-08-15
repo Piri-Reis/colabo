@@ -96,14 +96,28 @@ class PositionService
      */
     public function isCompatibleWithEmployee(Position $position, Employee $employee): bool
     {
-        if ($position->laboratory_id !== $employee->laboratory_id) {
-            return false;
-        }
+        return $position->laboratory_id === $employee->laboratory_id
+            && $this->hasCompatibleProfile($position, $employee)
+            && $this->hasRequiredSkills($position, $employee);
+    }
 
-        if (! $position->profiles()->whereKey($employee->profile_id)->exists()) {
-            return false;
-        }
+    /**
+     * Le profil de l'employé fait-il partie des profils acceptés par le
+     * poste ? Isolé de isCompatibleWithEmployee() pour que le moteur de
+     * planning (Phase 8) puisse distinguer un rejet pour profil incompatible
+     * d'un rejet pour compétence manquante (RULES.md §2, règles 8 et 9).
+     */
+    public function hasCompatibleProfile(Position $position, Employee $employee): bool
+    {
+        return $position->profiles()->whereKey($employee->profile_id)->exists();
+    }
 
+    /**
+     * L'employé possède-t-il, au niveau requis, toutes les compétences que
+     * le poste exige ? Isolé pour la même raison que hasCompatibleProfile().
+     */
+    public function hasRequiredSkills(Position $position, Employee $employee): bool
+    {
         foreach ($position->skills as $requiredSkill) {
             $employeeSkill = $employee->skills->firstWhere('id', $requiredSkill->id);
 

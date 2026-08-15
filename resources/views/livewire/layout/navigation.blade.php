@@ -64,6 +64,18 @@ new class extends Component
                         </x-nav-link>
                     @endcan
 
+                    @can('viewAny', \App\Models\Rotation::class)
+                        <x-nav-link :href="route('rotations.index')" :active="request()->routeIs('rotations.*')" wire:navigate>
+                            {{ __('Rotations') }}
+                        </x-nav-link>
+                    @endcan
+
+                    @can('viewAny', \App\Models\Schedule::class)
+                        <x-nav-link :href="route('schedules.index')" :active="request()->routeIs('schedules.*')" wire:navigate>
+                            {{ __('Planning') }}
+                        </x-nav-link>
+                    @endcan
+
                     @can('viewAny', \App\Models\Absence::class)
                         <x-nav-link :href="route('absences.index')" :active="request()->routeIs('absences.*')" wire:navigate>
                             {{ __('Congés') }}
@@ -154,6 +166,18 @@ new class extends Component
             @can('viewAny', \App\Models\Position::class)
                 <x-responsive-nav-link :href="route('positions.index')" :active="request()->routeIs('positions.*')" wire:navigate>
                     {{ __('Postes') }}
+                </x-responsive-nav-link>
+            @endcan
+
+            @can('viewAny', \App\Models\Rotation::class)
+                <x-responsive-nav-link :href="route('rotations.index')" :active="request()->routeIs('rotations.*')" wire:navigate>
+                    {{ __('Rotations') }}
+                </x-responsive-nav-link>
+            @endcan
+
+            @can('viewAny', \App\Models\Schedule::class)
+                <x-responsive-nav-link :href="route('schedules.index')" :active="request()->routeIs('schedules.*')" wire:navigate>
+                    {{ __('Planning') }}
                 </x-responsive-nav-link>
             @endcan
 
