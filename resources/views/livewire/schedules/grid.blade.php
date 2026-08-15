@@ -41,6 +41,36 @@
                 </div>
             </form>
         @endif
+
+        @if ($replacement_target_id !== null)
+            <div class="mb-6 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                <h4 class="text-sm font-medium text-gray-900 dark:text-gray-100 mb-3">{{ __('Trouver un remplacement') }}</h4>
+
+                <div class="mb-3">
+                    <x-input-label for="replacement_reason" :value="__('Motif (optionnel)')" />
+                    <x-text-input wire:model="replacement_reason" id="replacement_reason" class="mt-1 block w-full" />
+                </div>
+
+                @if ($replacementCandidates->isEmpty())
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Aucun employé compatible disponible pour ce créneau.') }}</p>
+                @else
+                    <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+                        @foreach ($replacementCandidates as $candidate)
+                            <li class="flex items-center justify-between py-2">
+                                <span class="text-sm text-gray-900 dark:text-gray-100">{{ $candidate->fullName() }}</span>
+                                <button type="button" wire:click="confirmReplacement({{ $candidate->id }})" wire:confirm="{{ __('Confirmer ce remplacement ?') }}" class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">
+                                    {{ __('Choisir') }}
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                <div class="mt-3">
+                    <x-secondary-button type="button" wire:click="cancelReplacementSearch">{{ __('Annuler') }}</x-secondary-button>
+                </div>
+            </div>
+        @endif
     @endcan
 
     <div class="overflow-x-auto">
@@ -71,11 +101,23 @@
                         <td class="px-4 py-2 whitespace-nowrap">
                             <x-assignment-status-badge :status="$assignment->status" :reason="$assignment->uncovered_reason" />
                         </td>
-                        <td class="px-4 py-2 whitespace-nowrap text-right">
+                        <td class="px-4 py-2 whitespace-nowrap text-right space-x-3">
                             @can('update', $schedule)
                                 <button type="button" wire:click="edit({{ $assignment->id }})" class="text-indigo-600 dark:text-indigo-400 hover:underline">
                                     {{ __('Modifier') }}
                                 </button>
+
+                                @if (in_array($assignment->status, [\App\Models\ScheduleAssignment::STATUS_ABSENT, \App\Models\ScheduleAssignment::STATUS_NON_COUVERT]) && ! $assignment->replacements()->where('status', \App\Models\Replacement::STATUS_ACCEPTE)->exists())
+                                    <button type="button" wire:click="findReplacement({{ $assignment->id }})" class="text-indigo-600 dark:text-indigo-400 hover:underline">
+                                        {{ __('Trouver un remplacement') }}
+                                    </button>
+                                @endif
+
+                                @if ($assignment->source === \App\Models\ScheduleAssignment::SOURCE_REMPLACEMENT)
+                                    <button type="button" wire:click="cancelReplacement({{ $assignment->id }})" wire:confirm="{{ __('Annuler ce remplacement ?') }}" class="text-red-600 dark:text-red-400 hover:underline">
+                                        {{ __('Annuler le remplacement') }}
+                                    </button>
+                                @endif
                             @endcan
                         </td>
                     </tr>

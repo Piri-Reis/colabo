@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Absence;
+use App\Models\Employee;
 use App\Models\PlanningChangeLog;
 use App\Models\Position;
 use App\Models\PositionSchedule;
@@ -324,6 +325,131 @@ class PlanningService
         );
 
         return $schedule->refresh();
+    }
+
+    /**
+     * Crée la ligne ScheduleAssignment concrète d'un remplacement accepté
+     * (Phase 11, décision K2) : la ligne originale (employé absent/non
+     * couvert) n'est jamais mutée — une NOUVELLE ligne est créée pour
+     * l'employé remplaçant, sur le même poste/créneau/date, reliée à
+     * l'originale via replacement_for_id. Réexécute l'intégralité du
+     * pipeline de contraintes bloquantes de RULES.md §2 pour l'employé
+     * remplaçant (RULES.md §11 : "un remplaçant doit respecter les mêmes
+     * contraintes qu'une affectation normale") — aucune logique du moteur
+     * n'est dupliquée, ni modifiée. Refuse sur planning verrouillé (décision K4).
+     */
+    public function applyReplacement(ScheduleAssignment $original, Employee $replacementEmployee, User $actor): ScheduleAssignment
+    {
+        $schedule = $original->schedule;
+
+        $this->assertCanManageLaboratory($schedule->laboratory_id, $actor);
+
+        if ($schedule->status === Schedule::STATUS_VERROUILLE) {
+            throw ValidationException::withMessages([
+                'status' => 'Ce planning est verrouillé : aucun remplacement ne peut y être ajouté.',
+            ]);
+        }
+
+        if (! in_array($original->status, [ScheduleAssignment::STATUS_ABSENT, ScheduleAssignment::STATUS_NON_COUVERT], true)) {
+            throw ValidationException::withMessages([
+                'schedule_assignment_id' => 'Seule une case absente ou non couverte peut faire l\'objet d\'un remplacement.',
+            ]);
+        }
+
+        if (ScheduleAssignment::query()->where('replacement_for_id', $original->id)->exists()) {
+            throw ValidationException::withMessages([
+                'schedule_assignment_id' => 'Cette case a déjà un remplacement actif : annulez-le avant d\'en proposer un autre.',
+            ]);
+        }
+
+        $laboratory = $schedule->laboratory;
+
+        $context = new GenerationContext(
+            employee: $replacementEmployee,
+            date: $original->date->copy(),
+            laboratory: $laboratory,
+            position: $original->position,
+            positionSchedule: $original->positionSchedule,
+            settings: $laboratory->planningSettings,
+            isRestDay: false,
+            dayClosureReason: null,
+            priorAssignments: $schedule->assignments()->where('employee_id', $replacementEmployee->id)->get(),
+        );
+
+        $violation = ConstraintPipeline::default($this->positionService)->run($context);
+
+        if ($violation !== null) {
+            throw ValidationException::withMessages([
+                'replacement_employee_id' => $violation->message,
+            ]);
+        }
+
+        $replacementAssignment = $schedule->assignments()->create([
+            'employee_id' => $replacementEmployee->id,
+            'position_id' => $original->position_id,
+            'position_schedule_id' => $original->position_schedule_id,
+            'rotation_assignment_id' => null,
+            'date' => $original->date->toDateString(),
+            'start_time' => $context->startAt?->format('H:i:s'),
+            'end_time' => $context->endAt?->format('H:i:s'),
+            'is_rest_day' => false,
+            'status' => ScheduleAssignment::STATUS_REMPLACEMENT,
+            'source' => ScheduleAssignment::SOURCE_REMPLACEMENT,
+            'replacement_for_id' => $original->id,
+        ]);
+
+        if (in_array($schedule->status, [Schedule::STATUS_PREVISIONNEL, Schedule::STATUS_VALIDE], true)) {
+            $schedule->update(['status' => Schedule::STATUS_MODIFIE]);
+        }
+
+        $this->log(
+            $schedule, $actor, 'replacement_applied', ScheduleAssignment::class, $replacementAssignment->id,
+            ['replacement_for_id' => $original->id, 'employee_id' => null],
+            $replacementAssignment->only(['replacement_for_id', 'employee_id'])
+        );
+
+        return $replacementAssignment->refresh();
+    }
+
+    /**
+     * Annule un remplacement déjà appliqué (décision K3) : la ligne
+     * ScheduleAssignment du remplaçant est physiquement supprimée — elle ne
+     * représente pas une occurrence du gabarit (contrairement aux lignes
+     * générées, jamais supprimées, DATABASE.md §23), seulement un
+     * arrangement ponctuel qui n'a plus lieu d'être. La case redevient
+     * non couverte du simple fait qu'aucune ligne de remplacement actif ne
+     * subsiste pour la ligne originale. Refuse sur planning verrouillé
+     * (décision K4, symétrique à applyReplacement()).
+     */
+    public function revokeReplacement(ScheduleAssignment $replacementAssignment, User $actor): void
+    {
+        $schedule = $replacementAssignment->schedule;
+
+        $this->assertCanManageLaboratory($schedule->laboratory_id, $actor);
+
+        if ($schedule->status === Schedule::STATUS_VERROUILLE) {
+            throw ValidationException::withMessages([
+                'status' => 'Ce planning est verrouillé : le remplacement ne peut pas être annulé directement.',
+            ]);
+        }
+
+        if ($replacementAssignment->source !== ScheduleAssignment::SOURCE_REMPLACEMENT || $replacementAssignment->replacement_for_id === null) {
+            throw ValidationException::withMessages([
+                'schedule_assignment_id' => "Cette ligne n'est pas un remplacement.",
+            ]);
+        }
+
+        $this->log(
+            $schedule, $actor, 'replacement_revoked', ScheduleAssignment::class, $replacementAssignment->id,
+            $replacementAssignment->only(['replacement_for_id', 'employee_id']),
+            null
+        );
+
+        $replacementAssignment->delete();
+
+        if (in_array($schedule->status, [Schedule::STATUS_PREVISIONNEL, Schedule::STATUS_VALIDE], true)) {
+            $schedule->update(['status' => Schedule::STATUS_MODIFIE]);
+        }
     }
 
     /**

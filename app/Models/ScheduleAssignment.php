@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'schedule_id', 'employee_id', 'position_id', 'position_schedule_id', 'rotation_assignment_id',
@@ -143,5 +144,13 @@ class ScheduleAssignment extends Model
     public function replacementFor(): BelongsTo
     {
         return $this->belongsTo(ScheduleAssignment::class, 'replacement_for_id');
+    }
+
+    /**
+     * @return HasMany<Replacement, $this>
+     */
+    public function replacements(): HasMany
+    {
+        return $this->hasMany(Replacement::class);
     }
 }
