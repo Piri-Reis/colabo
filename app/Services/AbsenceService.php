@@ -6,6 +6,7 @@ use App\Models\Absence;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -15,6 +16,10 @@ use Illuminate\Validation\ValidationException;
  */
 class AbsenceService
 {
+    public function __construct(
+        protected PlanningService $planningService,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -23,7 +28,18 @@ class AbsenceService
         $this->assertCanManage($employee, $actor);
         $this->assertNoOverlap($employee, $data['start_datetime'], $data['end_datetime']);
 
-        return $employee->absences()->create($data + ['status' => Absence::STATUS_VALIDE]);
+        return DB::transaction(function () use ($employee, $data, $actor) {
+            $absence = $employee->absences()->create($data + ['status' => Absence::STATUS_VALIDE]);
+
+            // Le recalcul fait partie de la même transaction que la création
+            // (décision K2, Phase 9) : un congé ne doit jamais être enregistré
+            // si l'impact sur le planning n'a pas pu être calculé — un congé
+            // valide avec un planning obsolète serait un échec silencieux
+            // (RULES.md règle 20).
+            $this->planningService->recalculateForAbsence($absence, $actor);
+
+            return $absence;
+        });
     }
 
     /**
@@ -34,9 +50,15 @@ class AbsenceService
     {
         $this->assertCanManage($absence->employee, $actor);
 
-        $absence->update(['status' => Absence::STATUS_ANNULE]);
+        return DB::transaction(function () use ($absence, $actor) {
+            $absence->update(['status' => Absence::STATUS_ANNULE]);
 
-        return $absence;
+            // Restaure les cases devenues valides (décision K2, même
+            // raisonnement atomique qu'à la création).
+            $this->planningService->recalculateForAbsence($absence, $actor);
+
+            return $absence;
+        });
     }
 
     protected function assertNoOverlap(Employee $employee, string $start, string $end): void
