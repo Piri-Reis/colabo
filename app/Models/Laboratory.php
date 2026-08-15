@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['name', 'code', 'address', 'postal_code', 'city', 'phone', 'email', 'timezone', 'active'])]
 class Laboratory extends Model
@@ -62,5 +63,21 @@ class Laboratory extends Model
     public function rotations(): HasMany
     {
         return $this->hasMany(Rotation::class);
+    }
+
+    /**
+     * @return HasMany<Schedule, $this>
+     */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
+    /**
+     * @return HasOne<LaboratoryPlanningSettings, $this>
+     */
+    public function planningSettings(): HasOne
+    {
+        return $this->hasOne(LaboratoryPlanningSettings::class);
     }
 }

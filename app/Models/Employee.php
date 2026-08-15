@@ -122,6 +122,14 @@ class Employee extends Model
         return $this->hasMany(RotationAssignment::class);
     }
 
+    /**
+     * @return HasMany<ScheduleAssignment, $this>
+     */
+    public function scheduleAssignments(): HasMany
+    {
+        return $this->hasMany(ScheduleAssignment::class);
+    }
+
     public function fullName(): string
     {
         return trim("{$this->first_name} {$this->last_name}");
